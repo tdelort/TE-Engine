@@ -1,4 +1,5 @@
 #include "application.h"
+#include "render_context.h"
 
 #include <veer/core/debug.h>
 
@@ -17,6 +18,7 @@
 #include <veer/core/math/projection.h>
 #include <veer/core/math/transform.h>
 #include <veer/core/math/vec.h>
+#include <veer/core/timer.h>
 #include <veer/core/unique_ptr.h>
 
 #include <veer/display/render/base_types.h>
@@ -38,9 +40,10 @@
 // #endif // defined(GLFW_WINDOW_BACKEND)
 
 // TODO don't leave here
-#include <chrono>
 #include <filesystem>
 #include <fstream>
+
+#include <te/time.h>
 
 #include "fft_renderer.h"
 #include "mesh_utils.h"
@@ -50,9 +53,26 @@
 
 namespace te
 {
-
     namespace vdr = veer::display::render;
     namespace vdw = veer::display::window;
+
+    struct logging_auto_timer
+    {
+        logging_auto_timer(const char* _name)
+            : m_name(_name)
+        {
+        }
+
+        ~logging_auto_timer()
+        {
+            VEER_LOG("TIMER " << m_name << " : " << m_timer.get().as_ms() << "ms");
+        }
+
+        const char* m_name{nullptr};
+        timer m_timer{};
+    };
+#define AUTO_TIMER(_name)
+// #define AUTO_TIMER(_name) logging_auto_timer _name##_timer(#_name);
 
     application::application()
     {
@@ -88,7 +108,7 @@ namespace te
     void application::create_swap_chain()
     {
         vdw::window& window = m_window_service->get_window(0);
-        m_swap_chain = m_render_device->alloc<vdr::swap_chain>(window);
+        m_swap_chain = veer::unique_ptr<vdr::swap_chain>::make(*m_render_device, window);
     }
 
     enum class input_layout_type
@@ -416,7 +436,7 @@ namespace te
 
         // rebuild swap chain and backbuffer
         m_swap_chain.reset(); // destroy old swap_chain
-        m_swap_chain = m_render_device->alloc<vdr::swap_chain>(_window);
+        m_swap_chain = veer::unique_ptr<vdr::swap_chain>::make(*m_render_device, _window);
 
         m_fence_value++;
 
@@ -428,9 +448,9 @@ namespace te
         graphics_command_queue.wait_for_value(m_fence_value);
     }
 
-    void application::update(vdw::window& _window, frame_context& _frame_context)
+    void application::update(vdw::window& _window)
     {
-        VEER_LOG("application::render");
+        AUTO_TIMER(update)
         // scene :
         //   z y             C : camera
         //   |/     O
@@ -442,31 +462,27 @@ namespace te
         m_camera.m_projection = veer::math::projection::s_perspective(static_cast<float>(veer::math::s_pi) * 0.5f, window_size.x() / window_size.y(), 0.05f, 100.f);
         // m_camera.m_projection = veer::math::projection::s_orthographic(veer::math::vec3f(-10.f, -10.f, 0.1f), veer::math::vec3f(10.f, 10.f, 1000.f));
 
-        m_cube_transform = veer::math::transform(
-            veer::math::vec3f(0.f, 0.f, 0.5f),
-            static_cast<float>(veer::math::s_pi) * veer::math::vec3f(0.f, 0.f, _frame_context.m_time),
-            veer::math::vec3f(1.f)
-        );
+        m_cube_transform =
+            veer::math::transform(veer::math::vec3f(0.f, 0.f, 0.5f), static_cast<float>(veer::math::s_pi) * veer::math::vec3f(0.f, 0.f, 1.f), veer::math::vec3f(1.f));
 
         m_water_transform = veer::math::transform(veer::math::vec3f(0.f, 0.f, 0.5f), veer::math::vec3f(0.f), veer::math::vec3f(128.f, 128.f, 1.f));
 
         m_floor_transform = veer::math::transform(veer::math::vec3f(0.f), veer::math::vec3f(0.f), veer::math::vec3f(5.f, 5.f, 1.f));
     }
 
-    void application::render(vdw::window& _window, frame_context& _frame_ctx)
+    void application::render(vdw::window& _window, render_context& _ctx)
     {
-        VEER_LOG("application::render");
+        AUTO_TIMER(render)
         vdr::render_device_texture_2d& backbuffer_resource = m_swap_chain->get_current_backbuffer();
         uint64_t backbuffer_index = m_swap_chain->get_backbuffer_index();
 
         // fill frame Constant buffers
         {
             vdr::constant_buffer::update_context cb_update_context(*m_frame_resource_context.m_frame_constant_buffer, *m_render_thread);
-
-            cb_update_context.set_constant(frame_constant_buffer_elem_infos::s_camera_view, _frame_ctx.m_camera.m_transform.generate_inverse_matrix());
-            cb_update_context.set_constant(frame_constant_buffer_elem_infos::s_camera_proj, _frame_ctx.m_camera.m_projection);
-            cb_update_context.set_constant(frame_constant_buffer_elem_infos::s_dt, _frame_ctx.m_delta_time);
-            cb_update_context.set_constant(frame_constant_buffer_elem_infos::s_time, _frame_ctx.m_time);
+            cb_update_context.set_constant(frame_constant_buffer_elem_infos::s_camera_view, _ctx.m_camera.m_transform.generate_inverse_matrix());
+            cb_update_context.set_constant(frame_constant_buffer_elem_infos::s_camera_proj, _ctx.m_camera.m_projection);
+            cb_update_context.set_constant(frame_constant_buffer_elem_infos::s_dt, static_cast<float>(m_time.m_previous_frame_duration.as_s()));
+            cb_update_context.set_constant(frame_constant_buffer_elem_infos::s_time, static_cast<float>(m_time.m_app_timer.get().as_s()));
             cb_update_context.set_constant(frame_constant_buffer_elem_infos::s_mouse_position, _window.get_mouse_position());
             cb_update_context.set_constant(frame_constant_buffer_elem_infos::s_window_size, _window.get_size());
         }
@@ -494,19 +510,19 @@ namespace te
         }
 
         {
-            m_waves_renderer->init_spectrum(_frame_ctx, *m_render_thread);
-            m_waves_renderer->animate_spectrum(_frame_ctx, *m_render_thread);
+            m_waves_renderer->init_spectrum(_ctx, *m_render_thread);
+            m_waves_renderer->animate_spectrum(_ctx, *m_render_thread);
         }
 
         {
             m_fft_renderer->compute_fft_512_512(
-                _frame_ctx,
+                _ctx,
                 *m_render_thread,
                 *m_frame_resource_context.m_displacement_spectrum_render_target,
                 *m_frame_resource_context.m_displacement_render_target
             );
             m_fft_renderer->compute_fft_512_512(
-                _frame_ctx,
+                _ctx,
                 *m_render_thread,
                 *m_frame_resource_context.m_derivatives_spectrum_render_target,
                 *m_frame_resource_context.m_derivatives_render_target
@@ -618,9 +634,6 @@ namespace te
     {
         vdr::command_queue& graphics_command_queue = m_render_device->get_graphics_command_queue();
 
-        m_t0_global = m_clock.now();
-        m_t0_frame = m_t0_global;
-
         veer::math::vec2u current_win_size(0u, 0u);
 
         vdw::window& window = m_window_service->get_window(0u);
@@ -632,56 +645,58 @@ namespace te
         // TODO create event handler
         while (window.is_open())
         {
-            window.poll_events();
-
-            auto tmp = m_clock.now();
-            std::chrono::duration<float> dt = tmp - m_t0_frame;
-            std::chrono::duration<float> time = tmp - m_t0_global;
-            m_t0_frame = tmp;
-            m_frame++;
-
-            float fps = dt.count() > 0.f ? 1.f / dt.count() : -1.f;
-            if (!(m_frame & 0xF)) // once every 16 frames
-                VEER_LOG_DEBUG("dt : " << dt.count() << " | fps : " << fps);
-
-            vdr::render_device_texture_2d& backbuffer_resource = m_swap_chain->get_current_backbuffer();
-            m_render_thread->start_frame(m_frame);
-
-            if (need_init_geometry)
             {
-                init_geometry();
-                need_init_geometry = false;
+                AUTO_TIMER(cpu_frame)
+
+                window.poll_events();
+
+                m_time.m_frame_number++;
+                m_time.m_previous_frame_duration = m_time.m_frame_timer.get();
+                m_time.m_frame_timer = veer::timer();
+
+                const double delta_time_in_ms = m_time.m_previous_frame_duration.as_ms();
+                const double fps = delta_time_in_ms > 0.0 ? 1e3 / delta_time_in_ms : -1.0;
+                if (!(m_time.m_frame_number & 0x1F)) // once every 32 frames
+                {
+                    VEER_LOG_DEBUG(" fps : " << fps << "| dt : " << delta_time_in_ms << "ms");
+                }
+
+                vdr::render_device_texture_2d& backbuffer_resource = m_swap_chain->get_current_backbuffer();
+                m_render_thread->start_frame();
+
+                if (need_init_geometry)
+                {
+                    init_geometry();
+                    need_init_geometry = false;
+                }
+                else if (force_update_render_targets || any(window.get_size() != current_win_size))
+                {
+                    VEER_LOG("Window size changed : " << window.get_size());
+                    // update render targets
+                    update_render_targets(window);
+                    current_win_size = window.get_size();
+                    force_update_render_targets = false;
+                }
+                else
+                {
+                    if (all(current_win_size == veer::math::vec2u(0u, 0u)))
+                        continue;
+
+                    render_context frame_context{
+                        .m_resource_context = m_frame_resource_context,
+                        .m_backbuffer_desc = backbuffer_resource.get_desc(),
+                        .m_camera = m_camera,
+                        .m_time = m_time,
+                    };
+
+                    update(window);
+
+                    render(window, frame_context);
+                }
+
+                graphics_command_queue.flush();
+                m_swap_chain->present();
             }
-            else if (force_update_render_targets || any(window.get_size() != current_win_size))
-            {
-                VEER_LOG("Window size changed : " << window.get_size());
-                // update render targets
-                update_render_targets(window);
-                current_win_size = window.get_size();
-                force_update_render_targets = false;
-            }
-            else
-            {
-                if (all(current_win_size == veer::math::vec2u(0u, 0u)))
-                    continue;
-
-                frame_context frame_context{
-                    .m_device = *m_render_device,
-                    .m_resource_context = m_frame_resource_context,
-                    .m_backbuffer_desc = backbuffer_resource.get_desc(),
-                    .m_camera = m_camera,
-                    .m_frame = m_frame,
-                    .m_time = time.count(),
-                    .m_delta_time = dt.count(),
-                };
-
-                update(window, frame_context);
-
-                render(window, frame_context);
-            }
-
-            graphics_command_queue.flush();
-            m_swap_chain->present(0);
 
             {
                 // Signal current back buffer usage is ended
@@ -693,7 +708,10 @@ namespace te
 
                 // Wait for next frame back buffer end of next frame back buffer
                 // graphics_command_queue.wait_for_value(m_backbuffers_fence_values[backbuffer_index]);
-                graphics_command_queue.wait_for_value(m_fence_value);
+                {
+                    AUTO_TIMER(wait_for_fence)
+                    graphics_command_queue.wait_for_value(m_fence_value);
+                }
             }
 
             m_render_thread->end_frame();

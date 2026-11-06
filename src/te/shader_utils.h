@@ -9,7 +9,7 @@
 namespace shader_utils
 {
 #if defined(D3D12_RENDER_BACKEND)
-    static constexpr const char* s_shader_assets_path = "..\\..\\data\\shaders\\dx12\\";
+    static constexpr const char* s_shader_assets_path = "data\\engine\\shaders\\dx12\\";
 #endif // defined(D3D12_RENDER_BACKEND)
 
     template <typename TECHNIQUE, typename PARAMS>

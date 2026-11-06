@@ -1,3 +1,5 @@
+#pragma once
+
 #include <veer/core/math/mat.h>
 #include <veer/core/math/transform.h>
 

@@ -38,9 +38,10 @@
 // #endif // defined(GLFW_WINDOW_BACKEND)
 
 // TODO don't leave here
-#include <chrono>
 #include <filesystem>
 #include <fstream>
+
+#include <te/time.h>
 
 #include "fft_renderer.h"
 #include "mesh_utils.h"
@@ -82,8 +83,8 @@ namespace te
         void init_geometry();
         void update_render_targets(vdw::window& _window);
 
-        void update(vdw::window& _window, frame_context& _frame_ctx);
-        void render(vdw::window& _window, frame_context& _frame_ctx);
+        void update(vdw::window& _window);
+        void render(vdw::window& _window, render_context& _ctx);
 
     private:
         veer::unique_ptr<vdw::windowing_service> m_window_service{nullptr};
@@ -92,14 +93,10 @@ namespace te
 
         veer::unique_ptr<vdr::swap_chain> m_swap_chain{nullptr};
 
-        uint64_t m_frame{0u};
         uint64_t m_fence_value{0u};
         uint64_t m_backbuffers_fence_values[vdr::swap_chain::s_swap_chain_buffer_count] = {};
 
-        // implementation details on m_time, we don't care a lot since it is in the TODO list of things to reimplement
-        std::chrono::high_resolution_clock m_clock;
-        std::chrono::high_resolution_clock::time_point m_t0_global;
-        std::chrono::high_resolution_clock::time_point m_t0_frame;
+        te::time m_time{};
 
         camera m_camera{};
 

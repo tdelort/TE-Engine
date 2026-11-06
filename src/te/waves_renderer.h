@@ -1,10 +1,12 @@
 #pragma once
 
+#include "fft_renderer.h"
+#include <veer/display/render/render_thread.h>
 #include <veer/display/render/command_buffer.h>
 #include <veer/display/render/command_queue.h>
 
-#include "frame_context.h"
-#include "shader_utils.h"
+#include <te/render_context.h>
+#include <te/shader_utils.h>
 
 namespace vdr = veer::display::render;
 namespace vdw = veer::display::window;
@@ -67,9 +69,9 @@ namespace te
         {
         }
 
-        void init_spectrum(frame_context& _ctx, vdr::render_thread& _render_thread)
+        void init_spectrum(const render_context& _ctx, vdr::render_thread& _render_thread)
         {
-            vdr::command_queue& graphics_queue = _ctx.m_device.get_graphics_command_queue();
+            vdr::command_queue& graphics_queue = _render_thread.get_device().get_graphics_command_queue();
             vdr::graphics_command_buffer command_buffer(_render_thread);
 
             const frame_render_resource_context& resource_context = _ctx.m_resource_context;
@@ -106,9 +108,9 @@ namespace te
             graphics_queue.enqueue(std::move(command_buffer));
         }
 
-        void animate_spectrum(frame_context& _ctx, vdr::render_thread& _render_thread)
+        void animate_spectrum(const render_context& _ctx, vdr::render_thread& _render_thread)
         {
-            vdr::command_queue& graphics_queue = _ctx.m_device.get_graphics_command_queue();
+            vdr::command_queue& graphics_queue = _render_thread.get_device().get_graphics_command_queue();
             vdr::graphics_command_buffer command_buffer(_render_thread);
 
             const frame_render_resource_context& resource_context = _ctx.m_resource_context;

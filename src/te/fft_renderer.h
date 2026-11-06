@@ -4,7 +4,7 @@
 #include <veer/core/math/vec.h>
 #include <veer/core/unique_ptr.h>
 
-#include "frame_context.h"
+#include <te/render_context.h>
 
 namespace veer::display::render
 {
@@ -24,11 +24,11 @@ namespace te
     public:
         fft_renderer(vdr::render_device& _device, vdr::constant_buffer_definition& _frame_constant_buffer_definition);
 
-        void compute_fft_512_512(frame_context& _ctx, vdr::render_thread& _render_thread, vdr::render_device_texture_2d& _in, vdr::render_device_texture_2d& _out);
+        void compute_fft_512_512(const render_context& _ctx, vdr::render_thread& _render_thread, vdr::render_device_texture_2d& _in, vdr::render_device_texture_2d& _out);
 
     private:
         void fft_pass(
-            frame_context& _frame_ctx,
+            const render_context& _frame_ctx,
             vdr::render_thread& _render_thread,
             vdr::compute_technique& _compute,
             size_t _thread_count,

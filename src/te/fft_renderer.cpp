@@ -1,6 +1,6 @@
 #include "fft_renderer.h"
 
-#include "shader_utils.h"
+#include <te/shader_utils.h>
 
 #include <veer/core/unique_ptr.h>
 #include <veer/display/render/command_buffer.h>
@@ -47,11 +47,11 @@ namespace te
         m_constant_buffer_elems.m_output_tex = fft_constant_buffer_definition.get_elem_info("output_tex");
     }
 
-    void fft_renderer::compute_fft_512_512(frame_context& _ctx, vdr::render_thread& _render_thread, vdr::render_device_texture_2d& _in, vdr::render_device_texture_2d& _out)
+    void fft_renderer::compute_fft_512_512(const render_context& _ctx, vdr::render_thread& _render_thread, vdr::render_device_texture_2d& _in, vdr::render_device_texture_2d& _out)
     {
         // TODO : lets do allat on the main graphics queue (it's a bit early in to use the compute queue for now. I
         // still have some more things to iron out before)
-        vdr::command_queue& graphics_queue = _ctx.m_device.get_graphics_command_queue();
+        vdr::command_queue& graphics_queue = _render_thread.get_device().get_graphics_command_queue();
         vdr::graphics_command_buffer command_buffer(_render_thread);
 
         // TODO : you know how to generalize it to more dimensions. But it takes time and I just want to see pretty
@@ -103,7 +103,7 @@ namespace te
     }
 
     void fft_renderer::fft_pass(
-        frame_context& _frame_ctx,
+        const render_context& _frame_ctx,
         vdr::render_thread& _render_thread,
         vdr::compute_technique& _compute,
         size_t _thread_count,
@@ -120,10 +120,10 @@ namespace te
         {
             vdr::constant_buffer::update_context update_ctx(*m_fft_constant_buffer, _render_thread);
 
-            update_ctx.set_constant(m_constant_buffer_elems.m_thread_count, _thread_count);
-            update_ctx.set_constant(m_constant_buffer_elems.m_o_stride, _o_stride);
-            update_ctx.set_constant(m_constant_buffer_elems.m_i_stride, _i_stride);
-            update_ctx.set_constant(m_constant_buffer_elems.m_p_stride, _p_stride);
+            update_ctx.set_constant(m_constant_buffer_elems.m_thread_count, static_cast<uint32_t>(_thread_count));
+            update_ctx.set_constant(m_constant_buffer_elems.m_o_stride, static_cast<uint32_t>(_o_stride));
+            update_ctx.set_constant(m_constant_buffer_elems.m_i_stride, static_cast<uint32_t>(_i_stride));
+            update_ctx.set_constant(m_constant_buffer_elems.m_p_stride, static_cast<uint32_t>(_p_stride));
             update_ctx.set_constant(m_constant_buffer_elems.m_phase_base, (float)_phase_base);
             update_ctx.set_constant(m_constant_buffer_elems.m_dimension, _dimension);
 
