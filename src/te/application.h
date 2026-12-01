@@ -73,6 +73,8 @@ namespace te
     public:
         int run();
 
+        int run_tests();
+
     private:
         void create_window();
         void create_swap_chain();

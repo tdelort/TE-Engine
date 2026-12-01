@@ -7,7 +7,8 @@
 #include <veer/core/math/tests/mat_tests.h>
 #include <veer/core/math/tests/transform_tests.h>
 #include <veer/core/math/tests/vec_tests.h>
-
+#include <veer/core/containers/tests/resizable_array_tests.h>
+#include <veer/core/containers/tests/stable_sorted_set_tests.h>
 #endif // defined(_DEBUG)
 
 #include <veer/core/containers/span.h>
@@ -731,7 +732,14 @@ namespace te
         VEER_RUN_TEST(veer::tests::vec_all());
         VEER_RUN_TEST(veer::tests::mat_all());
         VEER_RUN_TEST(veer::tests::transform_all());
+        VEER_RUN_TEST(veer::tests::resizable_array_all());
+        VEER_RUN_TEST(veer::tests::stable_sorted_set_all());
         return veer::tests::result::succeeded;
+    }
+
+    int application::run_tests()
+    {
+        return static_cast<int>(run_all_tests());
     }
 #endif // defined(_DEBUG)
 } // namespace te
