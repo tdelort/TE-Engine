@@ -737,7 +737,7 @@ namespace te
         return veer::tests::result::succeeded;
     }
 
-    int application::run_tests()
+    int application::s_run_tests()
     {
         return static_cast<int>(run_all_tests());
     }

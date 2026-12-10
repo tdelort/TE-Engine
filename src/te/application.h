@@ -73,7 +73,7 @@ namespace te
     public:
         int run();
 
-        int run_tests();
+        static int s_run_tests();
 
     private:
         void create_window();
