@@ -40,10 +40,6 @@
 #include <veer/display/window/glfw/glfw_windowing_service.h>
 // #endif // defined(GLFW_WINDOW_BACKEND)
 
-// TODO don't leave here
-#include <filesystem>
-#include <fstream>
-
 #include <te/time.h>
 
 #include "fft_renderer.h"

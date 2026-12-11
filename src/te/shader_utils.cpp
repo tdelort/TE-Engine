@@ -4,9 +4,6 @@
 #include <veer/core/debug.h>
 #include <veer/display/render/shader_source.h>
 
-#include <filesystem>
-#include <fstream>
-
 using namespace veer;
 
 namespace vdr = veer::display::render;
