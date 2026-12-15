@@ -3,6 +3,7 @@
 #include <veer/core/containers/string.h>
 #include <veer/core/debug.h>
 #include <veer/display/render/shader_source.h>
+#include <veer/os/filesystem/path.h>
 
 using namespace veer;
 
@@ -13,12 +14,9 @@ namespace shader_utils
     display::render::shader_code_memory_blob_t read_shader_from_disk(const char* _shader_name)
     {
         VEER_LOG("Reading shader " << _shader_name << " from disk");
-        // TODO : implement path class
-        containers::string full_path;
-        full_path.append(std::filesystem::current_path().c_str());
-        full_path.append("/");
-        full_path.append(s_shader_assets_path);
-        full_path.append(_shader_name);
+        // TODO : use wpath if releasing from someone other than myself
+        os::filesystem::path full_path = os::filesystem::path::s_cwd();
+        full_path = full_path / s_shader_assets_path / _shader_name;
 
         VEER_LOG("Shader full path " << full_path.c_str());
 

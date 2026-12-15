@@ -6,6 +6,8 @@
 #include <veer/display/render/graphics_technique.h>
 #include <veer/display/render/shader_source.h>
 
+#include <veer/os/filesystem/path.h>
+
 namespace shader_utils
 {
 #if defined(D3D12_RENDER_BACKEND)

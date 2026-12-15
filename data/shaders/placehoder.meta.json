@@ -1,0 +1,47 @@
+{
+    "constant_buffers": 
+    [
+        {
+            "name": "material_data",
+            "elements":
+            [
+                { "name": "model", "type": "float4x4" },
+                { "name": "albedo", "type": "float3" }
+            ]
+        },
+        {
+            "name": "frame_data",
+            "elements":
+            [
+                { "name": "camera_view", "type": "float4x4" },
+                { "name": "camera_proj", "type": "float4x4" },
+                { "name": "time", "type": "float" },
+                { "name": "dt", "type": "float" },
+                { "name": "mouse_position", "type": "float2" },
+                { "name": "window_size", "type": "uint2" }
+            ]
+        }
+    ],
+    "input_layout":
+    [
+        { "name": "position", "type": "r32g32b32_float", "semantic": "POSITION" },
+        { "name": "uv", "type": "r32g32_float", "semantic": "TEXCOORD" }
+    ],
+    "output_layout":
+    [
+        { "type": "r8g8b8a8_unorm" }
+    ],
+    "blend_state": 
+    {
+        "src_color": "one", "dst_color": "zero", "op_color": "add",
+        "src_alpha": "one", "dst_alpha": "zero", "op_alpha": "add",
+        "write_mask": "all"
+    },
+    "rasterizer_state": { "wireframe": false, "cull": "back" },
+    "depth_state": { "access": "rw", "func": "greater" },
+    "passes" :
+    [
+        { "type": "vertex" },
+        { "type": "pixel" }
+    ]
+}

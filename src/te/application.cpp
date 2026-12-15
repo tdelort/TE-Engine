@@ -19,8 +19,9 @@
 #include <veer/core/math/projection.h>
 #include <veer/core/math/transform.h>
 #include <veer/core/math/vec.h>
-#include <veer/core/timer.h>
 #include <veer/core/unique_ptr.h>
+
+#include <veer/os/time/timer.h>
 
 #include <veer/display/render/base_types.h>
 #include <veer/display/render/command_queue.h>
@@ -66,7 +67,7 @@ namespace te
         }
 
         const char* m_name{nullptr};
-        timer m_timer{};
+        veer::os::time::timer m_timer{};
     };
 #define AUTO_TIMER(_name)
 // #define AUTO_TIMER(_name) logging_auto_timer _name##_timer(#_name);
@@ -649,7 +650,7 @@ namespace te
 
                 m_time.m_frame_number++;
                 m_time.m_previous_frame_duration = m_time.m_frame_timer.get();
-                m_time.m_frame_timer = veer::timer();
+                m_time.m_frame_timer = veer::os::time::timer();
 
                 const double delta_time_in_ms = m_time.m_previous_frame_duration.as_ms();
                 const double fps = delta_time_in_ms > 0.0 ? 1e3 / delta_time_in_ms : -1.0;
