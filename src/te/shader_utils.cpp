@@ -15,10 +15,13 @@ namespace shader_utils
     {
         VEER_LOG("Reading shader " << _shader_name << " from disk");
         // TODO : use wpath if releasing from someone other than myself
-        os::filesystem::path full_path = os::filesystem::path::s_cwd();
+        os::filesystem::path<> full_path = os::filesystem::path<>::s_cwd();
         full_path = full_path / s_shader_assets_path / _shader_name;
 
-        VEER_LOG("Shader full path " << full_path.c_str());
+        // TODO : improve debugging by not using string stream
+        containers::string full_path_as_string;
+        full_path_as_string.append(full_path.c_str());
+        VEER_LOG("Shader full path " << full_path_as_string.c_str());
 
         display::render::shader_code_memory_blob_t blob;
 
@@ -34,11 +37,11 @@ namespace shader_utils
             std::basic_ifstream<byte_t> fs;
             fs.open(full_path.c_str(), std::ios::in | std::ios::binary);
 
-            VEER_ASSERT(fs.is_open(), "Failed to open file " << full_path.c_str());
+            VEER_ASSERT(fs.is_open(), "Failed to open file " << full_path_as_string.c_str());
 
             fs.read(blob.data(), size_in_bytes);
 
-            VEER_ASSERT(!fs.fail(), "Error reading file " << full_path.c_str());
+            VEER_ASSERT(!fs.fail(), "Error reading file " << full_path_as_string.c_str());
 
             fs.close();
         }
